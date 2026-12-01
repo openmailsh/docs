@@ -50,13 +50,29 @@ Key scope decides what works:
 
 ```bash
 openmail send --to marc@example.com --subject "Thursday" --body "Thursday works."     # new thread
+openmail send --to marc@example.com --to jonas@example.com --subject "Review" --body "Please review the proposal."
 openmail send --to marc@example.com --cc jonas@example.com --subject "Hi" --body "<p>Hi</p>"  # cc, HTML body
 openmail send --to marc@example.com --bcc crm@hubspot.example --subject "Hi" --body "Hi"       # bcc a CRM logging address
 openmail send --to marc@example.com --thread-id thr_xxx --body "Confirmed." --no-quote   # reply, no quoted history
 openmail send --to marc@example.com --subject "Report" --body "Attached." --attach report.pdf --attach data.csv
+openmail send --to marc@example.com --subject "Thursday" --body "Thursday works." --send-at 2026-11-24T06:00:00Z
 ```
 
-One `--to`, on purpose: the CLI refuses a second so an agent can't spray. Repeat `--cc` for the others, `--bcc` for anyone who should get a copy without appearing on it. HTML in `--body` is detected. With `--thread-id` the subject is optional and the API quotes the previous message under your text the way a mail client does; `--no-quote` sends your text alone, handy when the chain is long. `--reply-to` on the free plan has to be an inbox you own; `--idempotency-key` makes retries safe.
+Repeat `--to` once per recipient to send one message with a visible To list. Repeat `--cc` for visible copies or `--bcc` for blind copies.
+
+HTML in `--body` is detected. With `--thread-id` the subject is optional and the API quotes the previous message under your text the way a mail client does; `--no-quote` sends your text alone, handy when the chain is long. `--reply-to` on the free plan has to be an inbox you own; `--idempotency-key` makes retries safe. `--send-at` holds the email until that ISO-8601 time (30 seconds to 30 days ahead) and returns the scheduled send instead of a sent message.
+
+With CLI 0.13.0, `openmail drafts send` also accepts `--send-at` alongside the reviewed draft ID and `--updated-at`. See [Schedule a send](/concepts/scheduled-send).
+
+### Scheduled
+
+```bash
+openmail scheduled list
+openmail scheduled reschedule --send-id 9f3a1b2c-0000-4000-8000-000000000001 --send-at 2026-11-25T06:00:00Z
+openmail scheduled cancel --send-id 9f3a1b2c-0000-4000-8000-000000000001
+```
+
+`list` shows emails that have not gone out. `reschedule` changes the time only. `cancel` stops a send that has not gone out. See [Schedule a send](/concepts/scheduled-send).
 
 ### Read
 
@@ -65,18 +81,34 @@ openmail threads list --is-read false --json          # unread threads: the poll
 openmail threads get --thread-id thr_xxx --json      # full thread with message ids and attachments
 openmail threads read --thread-id thr_xxx            # mark read (unread puts it back)
 openmail messages list --direction inbound --limit 20 --json
+openmail messages search --query "invoice acme" --json   # every word must match
 ```
 
 Run `threads list --is-read false`, handle what comes back, mark each thread read.
 
+`messages search` returns messages that contain every word in the subject, body, sender or To address, newest first (CLI 0.15.0 or later).
+
+### Browse folders
+
+With CLI 0.12.0 or later, list an inbox’s folders and choose one by name. Use its numeric ID in the second command (shown here as `42`).
+
+```bash
+openmail folders list --inbox-id inb_xxx --json
+openmail folders messages --inbox-id inb_xxx --folder-id 42 --limit 20 --offset 0 --json
+```
+
+Omit `--inbox-id` from both commands to use your default inbox. Items appear newest first. In Drafts, `kind` identifies each item as a `draft` or `message`. If `total` is greater than 20, use `--offset 20` for the next page.
+
+With CLI 0.14.0 or later, use `folders create --name Finance/Receipts` to create a folder and its missing parents. Use the numeric folder ID from the same inbox for `folders rename --folder-id 42 --name Finance/Invoices`, `folders move --message-id MESSAGE_ID --folder-id 42`, or `folders delete --folder-id 42`. Renaming or deleting a custom folder includes its descendants. Deletion returns filed mail to Inbox or Sent and keeps trashed messages in Trash. Use `folders restore --message-id MESSAGE_ID` to restore a message from Trash with a pod or account key.
+
 ### Attachments
 
 ```bash
-openmail attachments text --message-id msg_xxx --filename report.pdf                     # extracted text
-openmail attachments get --message-id msg_xxx --filename report.pdf --out /tmp/report.pdf # raw file
+openmail attachments text --message-id msg_xxx --attachment-id 32dc7810-8e9a-4b24-b7cc-066956434994                     # extracted text
+openmail attachments get --message-id msg_xxx --attachment-id 32dc7810-8e9a-4b24-b7cc-066956434994 --out /tmp/report.pdf # raw file
 ```
 
-`text` returns extracted text for PDF, DOCX, XLSX, PPTX, and images (OCR), so the agent reads the document without parsing it. `get` downloads the raw file. Ids and filenames come from `threads get`.
+`text` returns extracted text for PDF, DOCX, XLSX, PPTX, and images (OCR), so the agent reads the document without parsing it. `get` downloads the raw file. Use `attachments[].id` from `threads get` or `messages list` for `--attachment-id` (CLI 0.9.2 or later).
 
 ### Inboxes
 
@@ -97,11 +129,18 @@ openmail inbox keys create --inbox-id inb_xxx --name research --json
 openmail inbox keys list --inbox-id inb_xxx
 openmail inbox keys revoke --inbox-id inb_xxx --key-id key_xxx
 
+# Mail apps over IMAP / SMTP (CLI 0.16.0 or later)
+openmail inbox mail-client --inbox-id inb_xxx                       # username, servers and ports
+openmail inbox keys create --inbox-id inb_xxx --name "Apple Mail" --mail-access --json
+openmail inbox keys update --inbox-id inb_xxx --key-id key_xxx --mail-access false
+
 openmail inbox webhook set --inbox-id inb_xxx --url https://example.com/hooks/openmail
 openmail inbox webhook test --inbox-id inb_xxx
 openmail inbox webhook rotate-secret --inbox-id inb_xxx
 openmail inbox webhook clear --inbox-id inb_xxx
 ```
+
+A key made with `--mail-access` is the password a [mail app](/guides/mail-apps) signs in with. `keys update --mail-access true|false` turns that on or off for an existing key. Turn it off before `keys revoke`, which otherwise fails with `409 api_key_in_use`.
 
 Key tokens print once. Minting needs an account or pod key. Webhooks need an account key; if you only want to notice new mail, `threads list --is-read false` does it without one.
 
@@ -147,7 +186,7 @@ Who may email an inbox (inbound) and who it may email (outbound, checked on To, 
 
 ```bash
 openmail feedback --type bug --message "send returned 500 for plain text" --endpoint /v1/inboxes/{id}/send --error-code internal_error
-openmail feedback --type feature_request --message "search messages by subject"
+openmail feedback --type feature_request --message "filter threads by label"
 ```
 
 Goes to the OpenMail team. Types: `bug`, `friction`, `feature_request`.

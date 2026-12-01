@@ -265,12 +265,16 @@ Pod-scoped API keys (mint requires an account-wide key):
 - DELETE /v1/pods/{idOrClientId}/api-keys/{keyId}  revoke -> key gets 401 immediately
 
 Inbox-scoped API keys (mint requires an account-wide key, or a pod key for the inbox's pod):
-- POST   /v1/inboxes/{id}/api-keys           body: { name? } -> 201 { token, ... }
+- POST   /v1/inboxes/{id}/api-keys           body: { name?, mailAccess? } -> 201 { token, mailAccess, ... }
     token returned once; confined to this one inbox (read/send only, 403 on any
     other inbox, cannot create/modify/delete inboxes, no key mgmt)
+    mailAccess: true lets mail apps sign in over IMAP / SMTP with the key
     422 api_key_limit_reached -> revoke an unused key first
-- GET    /v1/inboxes/{id}/api-keys           list keys (masked: tokenPrefix + last4)
+- GET    /v1/inboxes/{id}/api-keys           list keys (masked: tokenPrefix + last4, mailAccess)
+- PATCH  /v1/inboxes/{id}/api-keys/{keyId}   body: { mailAccess } -> turn IMAP / SMTP access on or off
 - DELETE /v1/inboxes/{id}/api-keys/{keyId}   revoke -> key gets 401 immediately
+    409 api_key_in_use -> turn mailAccess off first
+- GET    /v1/inboxes/{id}/mail-client        IMAP / SMTP username and servers (any key that reaches the inbox)
 - deleting the inbox revokes its keys too
 
 Notes:

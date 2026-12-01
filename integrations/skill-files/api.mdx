@@ -40,7 +40,7 @@ openmail send \
 ```
 
 Flags:
-- `--to` (required) — recipient address
+- `--to` (required) — repeat once per recipient, for example `--to alex@example.com --to sam@example.com`. All To recipients see the list.
 - `--subject` (required unless `--thread-id` is set) — email subject
 - `--body` (required) — plain text or HTML (HTML is auto-detected and rendered)
 - `--thread-id` — reply in an existing thread (quotes previous message by default)
@@ -106,6 +106,9 @@ openmail messages list --direction outbound
 
 # With pagination
 openmail messages list --direction inbound --limit 50 --offset 100
+
+# Search one inbox for every query word (CLI 0.15.0+)
+openmail messages search --query "invoice acme" --direction inbound --json
 ```
 
 Message object:
@@ -117,12 +120,14 @@ Message object:
   "inboxId": "inb_...",
   "fromAddr": "Alice <alice@example.com>",
   "toAddr": "agent@omail.sh",
+  "toRecipients": ["agent@omail.sh", "sam@example.com"],
   "subject": "Hello",
   "bodyText": "Plain text content",
   "bodyHtml": "<p>HTML content</p>",
   "direction": "inbound",
   "attachments": [
     {
+      "id": "32dc7810-8e9a-4b24-b7cc-066956434994",
       "filename": "report.pdf",
       "url": "https://...",
       "sizeBytes": 12345
@@ -159,14 +164,43 @@ Inbox object:
 }
 ```
 
+### Inbox keys and mail apps
+
+```bash
+openmail inbox keys list --inbox-id "inb_..."
+openmail inbox keys create --inbox-id "inb_..." --name "research-3" --json
+openmail inbox keys revoke --inbox-id "inb_..." --key-id "<key_id>"
+
+# Mail app (IMAP / SMTP) access, CLI 0.16.0+
+openmail inbox mail-client --inbox-id "inb_..." --json
+openmail inbox keys create --inbox-id "inb_..." --name "Apple Mail" --mail-access --json
+openmail inbox keys update --inbox-id "inb_..." --key-id "<key_id>" --mail-access true
+openmail inbox keys update --inbox-id "inb_..." --key-id "<key_id>" --mail-access false
+```
+
+`create` returns the token once. With `--mail-access`, a mail app signs in with the inbox's full address as the username and that token as the password. `--mail-access false` signs mail apps out and the key keeps working for the API. Revoke returns `409 api_key_in_use` while access is on, so turn it off first.
+
+Settings (`mail-client`):
+
+```json
+{
+  "inboxId": "inb_...",
+  "username": "support@example.omail.sh",
+  "imap": { "host": "imap.openmail.sh", "port": 993 },
+  "smtp": { "host": "smtp.openmail.sh", "port": 465 }
+}
+```
+
+Both servers use SSL/TLS. Every key object includes `mailAccess`; it is always `false` for pod and account-wide keys. See [Use OpenMail in a mail app](/guides/mail-apps).
+
 ### Attachments
 
 ```bash
 # Extract text (PDF, DOCX, XLSX, PPTX, images via OCR)
-openmail attachments text --message-id "msg_..." --filename "report.pdf"
+openmail attachments text --message-id "msg_..." --attachment-id "32dc7810-8e9a-4b24-b7cc-066956434994"
 
 # Download the raw file
-openmail attachments get --message-id "msg_..." --filename "report.pdf" --out ./report.pdf
+openmail attachments get --message-id "msg_..." --attachment-id "32dc7810-8e9a-4b24-b7cc-066956434994" --out ./report.pdf
 ```
 
 Inside OpenClaw, prefix every command with `openclaw openmail --` to run it with the channel's credentials.
@@ -188,7 +222,7 @@ Content-Type: application/json
 Idempotency-Key: <uuid>
 
 {
-  "to": "recipient@example.com",
+  "to": ["alex@example.com", "sam@example.com"],
   "cc": ["colleague@example.com"],
   "bcc": ["crm@hubspot.example"],
   "subject": "Hello",
@@ -212,8 +246,19 @@ is for advanced API use only — when the plain-text and HTML versions must diff
 When `threadId` is set, the API appends a quoted copy of the previous message to
 the body by default. Pass `"includeQuote": false` to send only your reply text.
 
+Pass `sendAt` (ISO-8601, 30 seconds to 30 days ahead) to hold the email. The
+response is `202` with `status: scheduled`. Checks run when it sends. Change
+the time with `PATCH /v1/inboxes/{id}/scheduled-sends/{sendId}` (`sendAt` only)
+or cancel with `DELETE` on that path. List waiting emails with
+`GET /v1/inboxes/{id}/scheduled-sends`. See [Schedule a send](/concepts/scheduled-send).
+
 `replyTo` is optional. When set, the email's `Reply-To` header is populated
 with that address so replies route there instead of to the sending inbox.
+
+For JSON requests, pass one address or an ordered array in `to`. Drafts and
+scheduled sends preserve the To list. On message reads, `toRecipients` contains
+the visible To addresses in header order. It can be empty. On outbound messages,
+`toAddr` holds the first To recipient.
 
 `cc` and `bcc` are optional arrays. `bcc` addresses receive the message but are
 hidden from the To and Cc recipients — use it for CRM logging addresses. Every
@@ -254,19 +299,38 @@ Returns messages in a thread, sorted oldest-first.
 GET /v1/inboxes/{id}/messages?direction=inbound&limit=20&offset=0
 ```
 
-### GET /v1/attachments/{messageId}/{filename}
+### GET /v1/attachments/{messageId}/{attachmentId}
 
-Returns attachment data. Signed URL included in message payload — fetch promptly, URLs expire.
+Returns attachment data. Fetch the `url` in the message payload with your API key.
+
+### Inbox keys and mail client settings
+
+| Method and path | Request and behavior |
+| --- | --- |
+| `GET /v1/inboxes/{id}/mail-client` | Returns `{inboxId, username, imap: {host, port}, smtp: {host, port}}`. Any key that can reach the inbox, including its own inbox key. |
+| `GET /v1/inboxes/{id}/api-keys` | Lists the inbox's keys. Each includes `mailAccess`. |
+| `POST /v1/inboxes/{id}/api-keys` | Accepts `name` and `mailAccess: true` for a key that mail apps can sign in with. Returns the token once. |
+| `PATCH /v1/inboxes/{id}/api-keys/{keyId}` | `{ "mailAccess": true }` or `false`. Off signs mail apps out and the key keeps working for the API. |
+| `DELETE /v1/inboxes/{id}/api-keys/{keyId}` | Revokes the key. Returns `409 api_key_in_use` while `mailAccess` is on. |
+
+Listing, creating, updating and revoking need an account-wide key or a pod key for the inbox's pod.
 
 ---
+
+For folder writes, use `POST /v1/inboxes/{id}/folders` with `name`, or `PATCH` or `DELETE /v1/inboxes/{id}/folders/{folderId}` to rename or delete the custom folder and its descendants. Move one message with `PUT /v1/inboxes/{id}/messages/{messageId}/folder` and a numeric `folderId`. Restore it from Trash with `POST /v1/inboxes/{id}/messages/{messageId}/restore` using a pod or account key.
+
+Pass `sendAt` when sending a message or reply to schedule delivery. Use `GET /v1/inboxes/{id}/scheduled-sends` to list queued sends. The optional `status` filter accepts comma-separated values. Use the scheduled-send ID with `PATCH /v1/inboxes/{id}/scheduled-sends/{sendId}` and a new `sendAt`, or `DELETE` on that path to cancel.
 
 ## Rate limits
 
 | Resource | Limit |
 |---|---|
 | Inbox creation | 100 per day |
-| Send per inbox | 10 per minute, 200 per day |
+| Sends per inbox per minute | Starts at 10. Pro and Enterprise inboxes can reach 30 as age and sending volume increase. |
+| Recipients per inbox per day | Starts at 200. Pro and Enterprise inboxes can reach 2,000. Each To, Cc and Bcc recipient counts, including on replies. |
 | API requests | 1,000 per minute |
+
+Enterprise overrides and sender reputation can change these limits. See [rate limits](https://docs.openmail.sh/concepts/rate-limits).
 
 ---
 

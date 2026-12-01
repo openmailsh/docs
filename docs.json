@@ -36,6 +36,7 @@
   "redirects": [
     { "source": "/quickstart/cli", "destination": "/quickstart" },
     { "source": "/quickstart/api", "destination": "/guides/api-integration" },
+    { "source": "/guides/scheduled-send", "destination": "/concepts/scheduled-send" },
     { "source": "/guides/cli-quickstart", "destination": "/quickstart" },
     { "source": "/guides/skills/openmail", "destination": "/integrations/skill-files/openmail" },
     { "source": "/guides/skills/references/setup", "destination": "/integrations/skill-files/setup" },
@@ -63,6 +64,7 @@
               "concepts/pods",
               "concepts/custom-domains",
               "concepts/threading",
+              "concepts/scheduled-send",
               "concepts/attachments",
               "concepts/suppressions",
               "concepts/sender-rules",
@@ -83,14 +85,16 @@
               "concepts/webhooks",
               "pages/webhooks/events",
               "guides/webhooks",
-              "pages/webhooks/verification"
+              "pages/webhooks/verification",
+              "pages/webhooks/platforms"
             ]
           },
           {
             "group": "Guides",
             "pages": [
               "guides/api-integration",
-              "guides/multi-tenancy"
+              "guides/multi-tenancy",
+              "guides/mail-apps"
             ]
           },
           {
@@ -159,10 +163,15 @@
               "GET /v1/inboxes",
               "POST /v1/inboxes",
               "GET /v1/inboxes/{id}",
+              "PATCH /v1/inboxes/{id}",
               "DELETE /v1/inboxes/{id}",
               "POST /v1/inboxes/{id}/api-keys",
               "GET /v1/inboxes/{id}/api-keys",
-              "DELETE /v1/inboxes/{id}/api-keys/{keyId}"
+              "PATCH /v1/inboxes/{id}/api-keys/{keyId}",
+              "DELETE /v1/inboxes/{id}/api-keys/{keyId}",
+              "GET /v1/inboxes/{id}/mail-client",
+              "POST /v1/inboxes/{id}/webhook/rotate-secret",
+              "POST /v1/inboxes/{id}/webhook/test"
             ]
           },
           {
@@ -180,11 +189,39 @@
             "group": "Messages",
             "pages": [
               "POST /v1/inboxes/{id}/send",
+              "GET /v1/inboxes/{id}/scheduled-sends",
+              "PATCH /v1/inboxes/{id}/scheduled-sends/{sendId}",
+              "DELETE /v1/inboxes/{id}/scheduled-sends/{sendId}",
               "GET /v1/inboxes/{id}/messages",
               "GET /v1/inboxes/{id}/threads",
               "PATCH /v1/threads/{id}",
+              "DELETE /v1/threads/{id}",
               "GET /v1/threads/{id}/messages",
-              "GET /v1/messages/{id}/raw"
+              "GET /v1/messages/{id}/raw",
+              "DELETE /v1/messages/{id}"
+            ]
+          },
+          {
+            "group": "Folders",
+            "pages": [
+              "GET /v1/inboxes/{id}/folders",
+              "POST /v1/inboxes/{id}/folders",
+              "PATCH /v1/inboxes/{id}/folders/{folderId}",
+              "DELETE /v1/inboxes/{id}/folders/{folderId}",
+              "PUT /v1/inboxes/{id}/messages/{messageId}/folder",
+              "POST /v1/inboxes/{id}/messages/{messageId}/restore",
+              "GET /v1/inboxes/{id}/folders/{folderId}/messages"
+            ]
+          },
+          {
+            "group": "Drafts",
+            "pages": [
+              "GET /v1/drafts",
+              "POST /v1/drafts",
+              "GET /v1/drafts/{draftId}",
+              "PATCH /v1/drafts/{draftId}",
+              "DELETE /v1/drafts/{draftId}",
+              "POST /v1/drafts/{draftId}/send"
             ]
           },
           {
@@ -201,7 +238,35 @@
           {
             "group": "Attachments",
             "pages": [
-              "GET /v1/attachments/{messageId}/{filename}"
+              "GET /v1/attachments/{messageId}/{filename}",
+              "GET /v1/attachments/{messageId}/{filename}/text"
+            ]
+          },
+          {
+            "group": "Webhooks",
+            "pages": [
+              "GET /v1/webhooks/event-types",
+              "GET /v1/webhooks/endpoints",
+              "POST /v1/webhooks/endpoints",
+              "GET /v1/webhooks/endpoints/{id}",
+              "PATCH /v1/webhooks/endpoints/{id}",
+              "DELETE /v1/webhooks/endpoints/{id}",
+              "POST /v1/webhooks/endpoints/{id}/rotate-secret",
+              "POST /v1/webhooks/endpoints/{id}/test",
+              "GET /v1/webhooks/deliveries",
+              "GET /v1/webhooks/deliveries/{id}",
+              "POST /v1/webhooks/deliveries/{id}/redeliver"
+            ]
+          },
+          {
+            "group": "Limits",
+            "pages": [
+              "GET /v1/limits/cold",
+              "GET /v1/owned-domains",
+              "POST /v1/owned-domains",
+              "GET /v1/owned-domains/{id}",
+              "POST /v1/owned-domains/{id}/verify",
+              "DELETE /v1/owned-domains/{id}"
             ]
           },
           {
@@ -253,6 +318,9 @@
   "footer": {
     "socials": {
       "website": "https://openmail.sh",
+      "x": "https://x.com/openmailsh",
+      "linkedin": "https://www.linkedin.com/company/openmail",
+      "github": "https://github.com/openmailsh",
       "discord": "https://discord.com/invite/eFfQFMZbsK"
     }
   },
