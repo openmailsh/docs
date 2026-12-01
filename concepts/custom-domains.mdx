@@ -74,6 +74,8 @@ If verification fails, double-check each record at your registrar and try again.
 
 Once a domain shows as **Verified**, it is ready to use — there is no separate activation step. Verifying the domain is what makes it available.
 
+Only a verified domain can send. If a domain is not **Verified**, including one that was verified before and is pending again, sends from its inboxes are refused with `409 domain_sending_pending`. Finish verification on the [Domains](https://console.openmail.sh/domains) page, then send again. The same error can appear for a few minutes right after a domain verifies; the `Retry-After` header says when to retry.
+
 Your account default domain never switches automatically. To create an inbox on your custom domain, choose it explicitly:
 
 <CodeGroup>
@@ -126,6 +128,15 @@ Custom domains are available on the Pro plan and above.
 | Free | — |
 | Pro | Unlimited |
 | Enterprise | Unlimited |
+
+Sending from a custom domain needs a paid plan too. If your organisation moves to the Free plan, your domains and their inboxes stay in place and keep receiving mail, but they stop sending until you upgrade again:
+
+- The API refuses the send with `403 feature_requires_paid_plan`. The response has `"feature": "custom_domain_sending"` and the `domain`.
+- A [scheduled send](/concepts/scheduled-send) can't be created, and one that was already queued is marked **Failed** at its send time.
+- A [mail app](/guides/mail-apps) gets `550` from the SMTP server.
+- Auto-forwarding from those inboxes is skipped.
+
+Inboxes on `omail.sh` are not affected.
 
 ## Removing a domain
 
