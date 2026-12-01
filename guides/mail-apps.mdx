@@ -7,10 +7,6 @@ icon: mail
 
 Mail apps such as Apple Mail, Outlook, Thunderbird and the mail app on your phone can read and send an OpenMail inbox's mail. The app signs in with the inbox's full address as the username and an [inbox-scoped API key](/concepts/inboxes#inbox-scoped-api-keys) as the password. That key needs IMAP / SMTP access switched on.
 
-<Note>
-  IMAP / SMTP access is rolling out to organisations gradually. If an inbox's sidebar has no **Inbox settings**, or the API returns `403 mail_client_access_unavailable`, it isn't available for your organisation yet.
-</Note>
-
 ## Server settings
 
 | Setting | Incoming (IMAP) | Outgoing (SMTP) |
@@ -152,9 +148,6 @@ To replace a key, create a new one, update the password in the mail app, then sw
   </Accordion>
   <Accordion title="A message won't send">
     Check the [limits](#limits): at most 50 recipients, 25 MB and one Reply-To address, sent from the inbox's own address. Sender rules and rate limits apply to mail apps too, so a send the API would refuse is refused here as well.
-  </Accordion>
-  <Accordion title="Inbox settings is missing or the API returns 403">
-    IMAP / SMTP access isn't available for your organisation yet; it's rolling out gradually. The API returns `403 mail_client_access_unavailable` until it is. You can still switch access off for a key with the API or the CLI, so no key is left that you can't revoke. A `403` with a different `error` means the API key you used can't reach this inbox, or is inbox-scoped and can't manage keys.
   </Accordion>
 </AccordionGroup>
 

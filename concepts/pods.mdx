@@ -275,7 +275,6 @@ Inbox-scoped API keys (mint requires an account-wide key, or a pod key for the i
 - DELETE /v1/inboxes/{id}/api-keys/{keyId}   revoke -> key gets 401 immediately
     409 api_key_in_use -> turn mailAccess off first
 - GET    /v1/inboxes/{id}/mail-client        IMAP / SMTP username and servers (any key that reaches the inbox)
-    403 mail_client_access_unavailable -> IMAP / SMTP isn't available for this organisation yet
 - deleting the inbox revokes its keys too
 
 Notes:
