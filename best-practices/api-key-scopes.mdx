@@ -55,6 +55,7 @@ A key that a [mail app](/guides/mail-apps) signs in with has IMAP / SMTP access 
 
 ```bash
 openmail inbox keys list --inbox-id <inbox-id>
+openmail inbox keys update --inbox-id <inbox-id> --key-id <key-id> --mail-access false   # only for a key mail apps use
 openmail inbox keys revoke --inbox-id <inbox-id> --key-id <key-id>
 ```
 

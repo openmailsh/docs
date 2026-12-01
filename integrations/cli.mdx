@@ -129,11 +129,18 @@ openmail inbox keys create --inbox-id inb_xxx --name research --json
 openmail inbox keys list --inbox-id inb_xxx
 openmail inbox keys revoke --inbox-id inb_xxx --key-id key_xxx
 
+# Mail apps over IMAP / SMTP (CLI 0.16.0 or later)
+openmail inbox mail-client --inbox-id inb_xxx                       # username, servers and ports
+openmail inbox keys create --inbox-id inb_xxx --name "Apple Mail" --mail-access --json
+openmail inbox keys update --inbox-id inb_xxx --key-id key_xxx --mail-access false
+
 openmail inbox webhook set --inbox-id inb_xxx --url https://example.com/hooks/openmail
 openmail inbox webhook test --inbox-id inb_xxx
 openmail inbox webhook rotate-secret --inbox-id inb_xxx
 openmail inbox webhook clear --inbox-id inb_xxx
 ```
+
+A key made with `--mail-access` is the password a [mail app](/guides/mail-apps) signs in with. `keys update --mail-access true|false` turns that on or off for an existing key. Turn it off before `keys revoke`, which otherwise fails with `409 api_key_in_use`.
 
 Key tokens print once. Minting needs an account or pod key. Webhooks need an account key; if you only want to notice new mail, `threads list --is-read false` does it without one.
 

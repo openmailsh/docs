@@ -71,11 +71,21 @@ curl -X PATCH https://api.openmail.sh/v1/inboxes/INBOX_ID/api-keys/KEY_ID \
   -d '{"mailAccess": true}'
 ```
 
-The `token` in the create response is the password. It's returned once, so store it straight away. Every key object includes `mailAccess`, so listing the inbox's keys with `GET /v1/inboxes/{id}/api-keys` shows which ones mail apps can use.
+The `token` in the create response is the password. It's returned once, so store it straight away. Turning access on for an existing key only helps if you still have that key's value. Every key object includes `mailAccess`, so listing the inbox's keys with `GET /v1/inboxes/{id}/api-keys` shows which ones mail apps can use.
 
 Any key that can reach the inbox can read the settings, including the inbox's own inbox-scoped key. Inbox keys only exist for inboxes in a [pod](/concepts/pods).
 
-On an [MCP](/integrations/mcp) OAuth connection, turning access on or off needs the **Set up inboxes** scope.
+## Set up with the CLI or MCP
+
+With the [CLI](/integrations/cli), version 0.16.0 or later:
+
+```bash
+openmail inbox mail-client --inbox-id INBOX_ID                                   # username, servers and ports
+openmail inbox keys create --inbox-id INBOX_ID --name "Laptop" --mail-access     # prints the key once
+openmail inbox keys update --inbox-id INBOX_ID --key-id KEY_ID --mail-access true
+```
+
+Over [MCP](/integrations/mcp), ask your agent for the inbox's mail app settings. It calls `get_mail_client_settings`, and `set_inbox_key_mail_access` turns access on or off for an existing key. When you signed in with OAuth, the agent never creates the key itself. It sends you to the inbox's settings in the console, so the key doesn't end up in the chat. Turning access on or off over OAuth needs the **Set up inboxes** scope.
 
 ## What a mail app can do
 
@@ -97,7 +107,7 @@ The mail app works on the same mailbox as the API and the console.
 
 ## Turn access off or revoke a key
 
-To sign a mail app out, switch the key off under **IMAP / SMTP** in the inbox's settings, or send `{"mailAccess": false}`:
+To sign a mail app out, switch the key off under **IMAP / SMTP** in the inbox's settings, run `openmail inbox keys update --mail-access false`, or send `{"mailAccess": false}`:
 
 ```bash
 curl -X PATCH https://api.openmail.sh/v1/inboxes/INBOX_ID/api-keys/KEY_ID \
@@ -124,7 +134,7 @@ To replace a key, create a new one, update the password in the mail app, then sw
 
     - The username is the inbox's full address, such as `support@omail.sh`, not your console email or the key name.
     - The password is a key for this inbox, starts with `om_`, and was pasted in full.
-    - The key's switch is on under **IMAP / SMTP** in the inbox's settings. A key created on the API keys page or with the API starts with it off.
+    - The key's switch is on under **IMAP / SMTP** in the inbox's settings. A key created on the API keys page starts with it off, and so does one minted with the API or CLI unless you asked for mail access.
     - Security is **SSL/TLS** on ports `993` and `465`, not STARTTLS.
 
     A key that was switched off or revoked signs the app out. Create a new key, or switch the old one back on, and update the password in the app.
