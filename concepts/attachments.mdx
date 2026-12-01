@@ -82,7 +82,7 @@ The `extractionMethod` field tells you how the text was extracted: `pdf`, `ocr`,
 
 Each stored attachment includes an `id` and a `url` field in the message response:
 
-```
+```text
 https://api.openmail.sh/v1/attachments/{messageId}/{attachmentId}
 ```
 
@@ -100,7 +100,7 @@ Existing filename URLs return the first match. If one attachment overwrote anoth
 
 For attachments that were stored before text extraction was available, or to re-extract text, use the `/text` endpoint:
 
-```
+```text
 GET /v1/attachments/{messageId}/{attachmentId}/text
 ```
 
