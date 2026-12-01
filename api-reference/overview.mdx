@@ -35,13 +35,14 @@ All errors return a consistent structure:
 | 400 | `invalid_mailbox_name` | Mailbox name doesn't meet format requirements |
 | 401 | `unauthorized` | Invalid or missing API key |
 | 402 | `spend_cap_paused` | Monthly spend limit reached; domain creation is paused |
-| 403 | `feature_requires_paid_plan` | Paid-only feature used on free plan (e.g. external `replyTo`) |
+| 403 | `feature_requires_paid_plan` | Paid-only feature used on the Free plan. `feature` says which: `external_reply_to` for a `replyTo` outside your inboxes, `custom_domain_sending` for a send from an inbox on a [custom domain](/concepts/custom-domains#limits) |
 | 403 | `plan_limit` | Custom domains require Pro or above |
 | 403 | `forbidden` | A [scoped key](/api-reference/authentication#key-scopes) reached outside its pod or inbox, or attempted an action its scope doesn't allow — including any `/v1/policy` call, or deleting / re-checking a domain |
 | 403 | `recipient_not_permitted` | A `to`, `cc`, `bcc`, or `replyTo` address is not permitted by the inbox's outbound [sender rules](/concepts/sender-rules). The refused address is in `recipient`, and the whole send is rejected. |
 | 403 | `inherited_rule` | Attempted to delete a sender rule owned by a parent scope. Remove it at the scope that owns it. |
 | 404 | `not_found` | Resource doesn't exist or doesn't belong to your account |
 | 409 | `address_taken` | Mailbox name or address already in use |
+| 409 | `domain_sending_pending` | The inbox's [custom domain](/concepts/custom-domains#using-your-domain) is not verified, or was verified minutes ago and isn't ready yet. Finish DNS verification, then retry after the `Retry-After` header |
 | 409 | `domain_exists` | Domain already added on this account |
 | 409 | `domain_taken` | Domain belongs to another account |
 | 409 | `identity_exists` | Domain needs manual reconnection |

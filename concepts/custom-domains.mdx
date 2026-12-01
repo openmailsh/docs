@@ -74,6 +74,8 @@ If verification fails, double-check each record at your registrar and try again.
 
 Once a domain shows as **Verified**, it is ready to use — there is no separate activation step. Verifying the domain is what makes it available.
 
+Only a verified domain can send. If a domain is not **Verified**, including one that was verified before and is pending again, sends from its inboxes are refused with `409 domain_sending_pending`. Finish verification on the [Domains](https://console.openmail.sh/domains) page, then send again. The same error can appear for a few minutes right after a domain verifies; the `Retry-After` header says when to retry.
+
 Your account default domain never switches automatically. To create an inbox on your custom domain, choose it explicitly:
 
 <CodeGroup>
