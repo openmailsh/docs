@@ -73,7 +73,7 @@ curl -X PATCH https://api.openmail.sh/v1/inboxes/INBOX_ID/api-keys/KEY_ID \
 
 The `token` in the create response is the password. It's returned once, so store it straight away. Turning access on for an existing key only helps if you still have that key's value. Every key object includes `mailAccess`, so listing the inbox's keys with `GET /v1/inboxes/{id}/api-keys` shows which ones mail apps can use.
 
-Any key that can reach the inbox can read the settings, including the inbox's own inbox-scoped key. Inbox keys only exist for inboxes in a [pod](/concepts/pods).
+Any key that can reach the inbox can read the settings, including the inbox's own inbox-scoped key.
 
 ## Set up with the CLI or MCP
 
@@ -92,18 +92,24 @@ Over [MCP](/integrations/mcp), ask your agent for the inbox's mail app settings.
 The mail app works on the same mailbox as the API and the console.
 
 - It sees Inbox, Sent, Drafts, Archive, Junk, Trash and your custom folders.
-- It can file messages into folders, mark them read or flagged, and edit drafts.
+- It can file messages into folders, create, rename and delete custom folders, mark messages read or flagged, and edit drafts.
 - It gets new mail pushed as it arrives (IMAP IDLE), so you don't have to wait for the app to check.
 - Mail it sends goes out through OpenMail like mail sent with the API. [Sender rules](/concepts/sender-rules), [rate limits](/concepts/rate-limits) and billing apply, and the message is saved in Sent.
+- Deleting a message moves it to Trash in most mail apps. That is the same [Trash](/concepts/threading#deleting-mail) the console shows, and it empties itself after 30 days. Emptying Trash in the app, or an app set to delete without Trash, deletes the message for good.
+
+<Warning>
+  Read state is shared. Opening a message in a mail app marks it read for the API too, so an agent that polls for [unread threads](/concepts/threading#read/unread-tracking) skips it. If a person and an agent share an inbox, have the agent react to [webhooks](/concepts/webhooks) or [WebSocket](/concepts/websockets) events, not to unread state.
+</Warning>
 
 ## Limits
 
 | Limit | Value |
 | --- | --- |
 | Recipients per message (To, Cc and Bcc together) | 50 |
-| Message size | 25 MiB |
+| Message size | 25 MB for the whole message as sent. Attachments grow by about a third when encoded, so that is about 18 MB of files. |
 | Reply-To addresses | 1 |
 | Sender | The inbox's own address |
+| Active keys per inbox | 20 |
 
 ## Turn access off or revoke a key
 
@@ -116,14 +122,16 @@ curl -X PATCH https://api.openmail.sh/v1/inboxes/INBOX_ID/api-keys/KEY_ID \
   -d '{"mailAccess": false}'
 ```
 
-The mail app is signed out at once. The key keeps working for the API.
+The mail app is signed out within a few seconds. The key keeps working for the API.
 
 A key with access on can't be revoked. Switch it off first, then revoke it on the [API keys](https://console.openmail.sh/api-keys) page or with `DELETE /v1/inboxes/{id}/api-keys/{keyId}`. Revoking a key that still has access on returns `409 api_key_in_use`.
 
 To replace a key, create a new one, update the password in the mail app, then switch the old key off and revoke it.
 
 <Warning>
-  The key in a mail app is a full inbox-scoped API key. It can also read and send from the inbox through the API, so treat it like a password. Keys belong to the organisation, not to a member: removing a member doesn't revoke keys they know. Switch off and revoke those keys yourself.
+  The key in a mail app is a full inbox-scoped API key, so treat it like a password. It can read and send from the inbox through the API. Through the mail app it can also delete mail and manage folders, which an inbox-scoped key can't do through the API. Give each mail app a key of its own, and don't switch access on for a key an agent uses.
+
+  Keys belong to the organisation, not to a member: removing a member doesn't revoke keys they know. Switch off and revoke those keys yourself.
 </Warning>
 
 ## Troubleshooting
@@ -140,16 +148,13 @@ To replace a key, create a new one, update the password in the mail app, then sw
     A key that was switched off or revoked signs the app out. Create a new key, or switch the old one back on, and update the password in the app.
   </Accordion>
   <Accordion title="Every sent message appears twice in Sent">
-    OpenMail already saves mail sent over SMTP in Sent. Turn off the app's setting that saves a copy of sent messages, often called **Save a copy in Sent** or **Store sent messages on the server**.
+    OpenMail saves mail sent over SMTP in Sent itself. If your app also saves its own copy and you see both, turn off the app's option to keep a copy of sent messages on the server.
   </Accordion>
   <Accordion title="A message won't send">
-    Check the [limits](#limits): at most 50 recipients, 25 MiB and one Reply-To address, sent from the inbox's own address. Sender rules and rate limits apply to mail apps too, so a send the API would refuse is refused here as well.
+    Check the [limits](#limits): at most 50 recipients, 25 MB and one Reply-To address, sent from the inbox's own address. Sender rules and rate limits apply to mail apps too, so a send the API would refuse is refused here as well.
   </Accordion>
   <Accordion title="Inbox settings is missing or the API returns 403">
-    IMAP / SMTP access isn't available for your organisation yet; it's rolling out gradually. The API returns `403 mail_client_access_unavailable` until it is. You can still switch access off for a key, so no key is left that you can't revoke. A `403` with a different `error` means the API key you used can't reach this inbox, or is inbox-scoped and can't manage keys.
-  </Accordion>
-  <Accordion title="Create key doesn't appear">
-    Inbox keys only exist for inboxes in a pod. If the inbox isn't in one, it can't have an inbox key, so mail apps can't sign in to it.
+    IMAP / SMTP access isn't available for your organisation yet; it's rolling out gradually. The API returns `403 mail_client_access_unavailable` until it is. You can still switch access off for a key with the API or the CLI, so no key is left that you can't revoke. A `403` with a different `error` means the API key you used can't reach this inbox, or is inbox-scoped and can't manage keys.
   </Accordion>
 </AccordionGroup>
 

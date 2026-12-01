@@ -85,7 +85,7 @@ Choosing between scopes? See [Key scopes](/api-reference/authentication#key-scop
 
 ### Mail apps
 
-An inbox-scoped key can also be the password a mail app such as Apple Mail, Outlook or Thunderbird uses to read and send the inbox's mail over IMAP / SMTP. Each key's `mailAccess` field says whether its IMAP / SMTP access is on. Pass `"mailAccess": true` when minting, or change it with `PATCH /v1/inboxes/{id}/api-keys/{keyId}`. A key with access on can't be revoked until you turn it off (`409 api_key_in_use`). See [Use OpenMail in a mail app](/guides/mail-apps).
+An inbox-scoped key can also be the password a mail app such as Apple Mail, Outlook or Thunderbird uses to read and send the inbox's mail over IMAP / SMTP. Each key's `mailAccess` field says whether its IMAP / SMTP access is on. Pass `"mailAccess": true` when minting, or change it with `PATCH /v1/inboxes/{id}/api-keys/{keyId}`. Through a mail app, such a key can also delete mail and manage folders, which it can't do through the API, so give mail apps a key of their own instead of the one your agent uses. A key with access on can't be revoked until you turn it off (`409 api_key_in_use`). See [Use OpenMail in a mail app](/guides/mail-apps).
 
 ## Limits
 
