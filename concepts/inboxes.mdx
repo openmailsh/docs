@@ -53,7 +53,7 @@ Your account-wide key reaches every inbox. When one agent owns exactly one inbox
 
 - It can **read and send** from that one inbox, including its threads, messages, and drafts. Every other inbox is invisible to it — even listing inboxes returns only the one it owns.
 - It is **read and send only**. It cannot create, modify, or delete inboxes, and cannot rotate a webhook secret.
-- It **cannot mint or revoke keys**, so a leaked key cannot widen its own reach.
+- It **cannot mint or revoke keys**, or turn their IMAP / SMTP access on or off, so a leaked key cannot widen its own reach.
 - It **cannot read or change [sender rules](/concepts/sender-rules)**. Every `/v1/policy` call from a scoped key returns `403`, so who the inbox can email is set by you, not the agent.
 
 Anything outside that boundary is refused rather than silently ignored — see [`forbidden`](/api-reference/overview#common-error-codes) if you need to handle it.
@@ -66,7 +66,7 @@ curl -X POST https://api.openmail.sh/v1/inboxes/INBOX_ID/api-keys \
   -H "Authorization: Bearer $OPENMAIL_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"name": "support-agent"}'
-# 201 -> { "id": "...", "token": "om_...", "inboxId": "...", "podId": "...", "name": "...", "last4": "..." }
+# 201 -> { "id": "...", "token": "om_...", "inboxId": "...", "podId": "...", "name": "...", "last4": "...", "mailAccess": false }
 
 # List the inbox's keys (masked — no token)
 curl "https://api.openmail.sh/v1/inboxes/INBOX_ID/api-keys" \
@@ -82,6 +82,10 @@ Each inbox allows up to 20 active keys; revoke an unused one to free a slot. Rev
 On [WebSockets](/concepts/websockets), a connection authenticated with an inbox-scoped key streams only that inbox's events, so a subscribe-all needs no filtering on your side.
 
 Choosing between scopes? See [Key scopes](/api-reference/authentication#key-scopes) for the full comparison.
+
+### Mail apps
+
+An inbox-scoped key can also be the password a mail app such as Apple Mail, Outlook or Thunderbird uses to read and send the inbox's mail over IMAP / SMTP. Each key's `mailAccess` field says whether its IMAP / SMTP access is on. Pass `"mailAccess": true` when minting, or change it with `PATCH /v1/inboxes/{id}/api-keys/{keyId}`. A key with access on can't be revoked until you turn it off (`409 api_key_in_use`). See [Use OpenMail in a mail app](/guides/mail-apps).
 
 ## Limits
 

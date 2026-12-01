@@ -92,7 +92,8 @@
             "group": "Guides",
             "pages": [
               "guides/api-integration",
-              "guides/multi-tenancy"
+              "guides/multi-tenancy",
+              "guides/mail-apps"
             ]
           },
           {
