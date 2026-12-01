@@ -129,15 +129,6 @@ Custom domains are available on the Pro plan and above.
 | Pro | Unlimited |
 | Enterprise | Unlimited |
 
-Sending from a custom domain needs a paid plan too. If your organisation moves to the Free plan, your domains and their inboxes stay in place and keep receiving mail, but they stop sending until you upgrade again:
-
-- The API refuses the send with `403 feature_requires_paid_plan`. The response has `"feature": "custom_domain_sending"` and the `domain`.
-- A [scheduled send](/concepts/scheduled-send) can't be created, and one that was already queued is marked **Failed** at its send time.
-- A [mail app](/guides/mail-apps) gets `550` from the SMTP server.
-- Auto-forwarding from those inboxes is skipped.
-
-Inboxes on `omail.sh` are not affected.
-
 ## Removing a domain
 
 You can delete a custom domain from the dashboard or API as long as it has no inboxes. Delete the inboxes on that domain first, then remove the domain.
