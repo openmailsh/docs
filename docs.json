@@ -92,7 +92,8 @@
             "group": "Guides",
             "pages": [
               "guides/api-integration",
-              "guides/multi-tenancy"
+              "guides/multi-tenancy",
+              "guides/mail-apps"
             ]
           },
           {
@@ -165,7 +166,9 @@
               "DELETE /v1/inboxes/{id}",
               "POST /v1/inboxes/{id}/api-keys",
               "GET /v1/inboxes/{id}/api-keys",
+              "PATCH /v1/inboxes/{id}/api-keys/{keyId}",
               "DELETE /v1/inboxes/{id}/api-keys/{keyId}",
+              "GET /v1/inboxes/{id}/mail-client",
               "POST /v1/inboxes/{id}/webhook/rotate-secret",
               "POST /v1/inboxes/{id}/webhook/test"
             ]

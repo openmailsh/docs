@@ -28,7 +28,7 @@ OpenMail has three kinds of API keys. All three authenticate the same way, as a 
 |-----|--------|
 | **Account-wide** | Everything. Can manage pods, inboxes, and [custom domains](/concepts/custom-domains), and mint or revoke scoped keys. This is the key you get at signup. |
 | **Pod-scoped** | One [pod](/concepts/pods) — reading and sending from its inboxes, creating more inboxes in it, and adding a custom domain scoped to it. Nothing in another pod. Cannot delete an inbox or change its webhook config, and no pod or key management. |
-| **Inbox-scoped** | One [inbox](/concepts/inboxes) — reading and sending, nothing else. No other inbox, and no creating, modifying, or deleting inboxes. |
+| **Inbox-scoped** | One [inbox](/concepts/inboxes) — reading and sending, nothing else. No other inbox, and no creating, modifying, or deleting inboxes. With IMAP / SMTP access on, it also signs a [mail app](/guides/mail-apps) in to that inbox, where it can delete mail and manage folders as well. |
 
 Neither scoped kind can touch [sender rules](/concepts/sender-rules): every `/v1/policy` call from a scoped key returns `403`, reads included. An agent cannot read or change the policy that applies to it.
 
@@ -36,16 +36,18 @@ Pick the narrowest scope that fits. A pod-scoped key suits a tenant that owns se
 
 The full token is returned once, at creation, and cannot be retrieved again — store it securely. Listing keys returns only a masked prefix and the last 4 characters.
 
+Every key object includes `mailAccess`: whether mail apps can sign in over IMAP / SMTP with the key. Only inbox-scoped keys can have it, so it is always `false` for pod-scoped and account-wide keys. Pass `"mailAccess": true` to `POST /v1/inboxes/{id}/api-keys` to mint a key with access on, or change it later with `PATCH /v1/inboxes/{id}/api-keys/{keyId}`. Both need an account-wide key, or a pod-scoped key for the inbox's pod. See [Use OpenMail in a mail app](/guides/mail-apps).
+
 ## Security
 
 - Keep your API key secret. Do not expose it in client-side code.
-- Prefer a scoped key when an integration only needs one pod's inboxes, or one inbox. Revoke either any time with `DELETE /v1/pods/{id}/api-keys/{keyId}` or `DELETE /v1/inboxes/{id}/api-keys/{keyId}` — revocation is immediate.
+- Prefer a scoped key when an integration only needs one pod's inboxes, or one inbox. Revoke them with `DELETE /v1/pods/{id}/api-keys/{keyId}` or `DELETE /v1/inboxes/{id}/api-keys/{keyId}` — revocation is immediate. An inbox key with IMAP / SMTP access on needs that access [turned off](/guides/mail-apps#turn-access-off-or-revoke-a-key) first; revoking it before then returns `409 api_key_in_use`.
 - Deleting an inbox revokes its inbox-scoped keys along with it.
 - If your account-wide key leaks, rotate it on the [API keys](https://console.openmail.sh/api-keys) page: click **Rotate key**. Only an owner can rotate it. The old key returns `401` at once, so update your config right after.
 
 ### What an account-wide key can do
 
-An account-wide key can do anything in your organisation. It can read and send from every inbox, create and delete inboxes, manage domains and sender rules, and mint or revoke pod and inbox keys. Rotating it does not revoke the scoped keys it minted, so revoke any of those you no longer trust.
+An account-wide key can do anything in your organisation. It can read and send from every inbox, create and delete inboxes, manage domains and sender rules, mint or revoke pod and inbox keys, and turn IMAP / SMTP access on for inbox keys. Rotating it does not revoke the scoped keys it minted, so revoke any of those you no longer trust.
 
 ### Scoping limits what a compromised agent can reach
 

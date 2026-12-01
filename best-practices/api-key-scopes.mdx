@@ -51,8 +51,11 @@ Pass an inbox-scoped key instead if you want the agent confined to one inbox; bo
 
 Each inbox and pod holds up to 20 active keys. To rotate, mint a new key, switch the agent over, then revoke the old one; it gets `401` immediately. Deleting an inbox revokes its keys with it.
 
+A key that a [mail app](/guides/mail-apps) signs in with has IMAP / SMTP access on and can't be revoked until you turn that access off. Until then, revoking it returns `409 api_key_in_use`.
+
 ```bash
 openmail inbox keys list --inbox-id <inbox-id>
+openmail inbox keys update --inbox-id <inbox-id> --key-id <key-id> --mail-access false   # only for a key mail apps use
 openmail inbox keys revoke --inbox-id <inbox-id> --key-id <key-id>
 ```
 

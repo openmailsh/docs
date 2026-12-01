@@ -169,6 +169,8 @@ It calls `setup_agent_email`, which shows a plan first. Confirm, and it creates 
 | `setup_agent_email` | Plan, then create an inbox and mint a scoped key. |
 | `list_inboxes`, `get_inbox`, `create_inbox`, `mint_inbox_key` | Inbox management. |
 | `update_inbox` | Change an inbox's display name or auto-forwarding. |
+| `get_mail_client_settings` | IMAP and SMTP servers, ports and username for a [mail app](/guides/mail-apps), plus the inbox's keys and whether each has IMAP / SMTP access. Never shows a key's value. |
+| `set_inbox_key_mail_access` | Turn IMAP / SMTP access on or off for an existing inbox key. `mint_inbox_key` takes `mail_access: true` to mint a key with it on. |
 | `list_folders` | List standard and custom folders in an inbox, including empty folders. |
 | `list_folder_messages` | List items in one folder, newest first. |
 | `list_unread_threads` | Unread threads whose latest message is `autoReplyable`: sent by a person or another agent. Spam, marketing, bounces, and machine-generated mail (no-reply, OTPs, receipts) are filtered out. |
@@ -207,7 +209,7 @@ Ask your agent to show the latest 20 items in Archive. It calls `list_folders` t
 
 ## What the connected client can do
 
-A connected client sees whatever the tools return: thread contents, attachment text, inbox addresses. With **Send** it can also send and reply as your inbox. That data falls under the client's own terms, so connect only clients you trust and untick scopes the agent does not need. Revoking the connection in [MCP settings](https://console.openmail.sh/settings/mcp), or its API key, stops access at once.
+A connected client sees whatever the tools return: thread contents, attachment text, inbox addresses. With **Send** it can also send and reply as your inbox. With **Set up inboxes** it can create inboxes, mint inbox keys, and turn IMAP / SMTP access on or off for them, which decides whether a [mail app](/guides/mail-apps) can sign in with a key. That data falls under the client's own terms, so connect only clients you trust and untick scopes the agent does not need. Revoking the connection in [MCP settings](https://console.openmail.sh/settings/mcp), or its API key, stops access at once.
 
 ## Usage analytics
 
