@@ -196,8 +196,10 @@ For a group message, pass an ordered array of addresses to `send_email`, for exa
 | Goal | URL |
 | --- | --- |
 | Read only, no sending | `https://mcp.openmail.sh/mcp/readonly` or `?readonly=true` |
-| One inbox, no discovery | `https://mcp.openmail.sh/mcp/inbox/INBOX_ID` |
+| One inbox, no discovery | `https://mcp.openmail.sh/mcp/inbox/INBOX_ID`, or the inbox address in place of the ID |
 | Fewer tools | `?toolsets=mailbox,docs` or the `X-MCP-Toolsets` header |
+
+If the inbox in the URL isn't in the organisation you signed in to, every tool returns an error saying so.
 
 Use `create_folder`, `rename_folder` and `delete_folder` for custom folders. Renaming or deleting a folder includes its descendants. Use `move_message` with a message ID and numeric destination folder ID in the same inbox. `restore_message` returns a trashed message to its previous folder or its default folder if the original was deleted. On OAuth connections, enable **Manage folders** to use these tools.
 
