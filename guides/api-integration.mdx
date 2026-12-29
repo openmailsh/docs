@@ -191,9 +191,17 @@ curl -s "https://api.openmail.sh/v1/inboxes/$OPENMAIL_INBOX_ID/threads?limit=10"
 ## Read a thread
 
 ```bash
-curl -s "https://api.openmail.sh/v1/threads/{thread_id}/messages" \
+# The newest 50 messages by default
+curl -fsS "https://api.openmail.sh/v1/threads/$THREAD_ID/messages" \
   -H "Authorization: Bearer $OPENMAIL_API_KEY"
+
+# When hasMore is true, set BEFORE to data[0].id from the previous response
+curl -fsSG "https://api.openmail.sh/v1/threads/$THREAD_ID/messages" \
+  -H "Authorization: Bearer $OPENMAIL_API_KEY" \
+  --data-urlencode "before=$BEFORE" --data-urlencode "limit=20"
 ```
+
+Each page is [ordered oldest first](/concepts/threading#thread-context). Choose a `limit` of 1–100. If you get `400 invalid_cursor`, check the thread ID and restart without `before`. The message may have moved to Trash.
 
 ## Send with attachments
 

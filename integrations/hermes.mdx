@@ -85,7 +85,7 @@ Replies go to the sender OpenMail recorded, not one the message claims. The mode
 | `openmail_send` | Start a thread with one or more visible recipients, optional Cc, Bcc and attachments |
 | `openmail_reply` | Reply in a thread to the recipients you specify |
 | `openmail_list_threads` | Threads, newest first |
-| `openmail_read_thread` | Every message in a thread |
+| `openmail_read_thread` | In plugin 0.4.5 or later, read the newest 50 messages by default, oldest first within the page. Set `limit` to 1–100. If `has_more` is true, pass `next_before` as `before` with the same `thread_id`. Set `mark_read` to `false` to leave the read state unchanged. |
 | `openmail_list_messages` | Messages, inbound or outbound. From plugin 0.4.2, pass `query` to search the inbox. |
 | `openmail_list_folders` | List the folders in an inbox, including empty custom folders. |
 | `openmail_list_folder_messages` | Browse one folder by numeric ID, newest first. Results identify messages and saved drafts. |

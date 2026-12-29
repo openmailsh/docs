@@ -27,7 +27,11 @@ We also append a quoted copy of the previous message to the body by default (the
 
 ## Thread context
 
-Fetch all messages in a thread via `GET /v1/threads/:id/messages`. Messages are returned in chronological order, giving your agent the full conversation history to inform its next action.
+Use `GET /v1/threads/:id/messages` to read the newest 50 messages. Set `limit` to any number from 1 to 100. Each page lists messages oldest first. The API streams one JSON object per page, including the full text and HTML bodies. If your client buffers the response, reduce `limit` for long quoted conversations.
+
+When `hasMore` is true, use the first message ID (`data[0].id`) as `before` in your next request. Keep the same thread ID. Stop when `hasMore` is false. `total` counts all visible messages in the thread.
+
+For example, a 120-message thread returns messages 71–120, then 21–70, then 1–20 at the default page size. Prepend each older page to reconstruct the conversation in order. See [Read a thread](/guides/api-integration#read-a-thread) for an example.
 
 ## Read/unread tracking
 

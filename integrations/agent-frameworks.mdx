@@ -25,9 +25,11 @@ OPENMAIL_ADDRESS=agent@example.omail.sh
 |------|-------------|
 | `send_email` | Send an email (or reply in a thread) |
 | `check_inbox` | List unread threads |
-| `read_thread` | Get all messages in a thread and mark it as read |
+| `read_thread` | Read one page of thread messages and mark the thread as read |
 
 ---
+
+Each thread read returns the newest 50 messages by default, oldest first within the page. Choose a `limit` of 1–100. For older messages, [follow the cursor](/concepts/threading#thread-context) with the same thread ID.
 
 ## LangChain (Python)
 
@@ -71,11 +73,12 @@ def check_inbox() -> list[dict]:
 
 
 @tool
-def read_thread(thread_id: str) -> list[dict]:
-    """Get all messages in a thread (oldest first) and mark it as read."""
+def read_thread(thread_id: str, before: str | None = None, limit: int = 50) -> dict:
+    """Read a page and mark the thread read. If hasMore is true, pass data[0].id as before for older messages."""
     resp = requests.get(
         f"{BASE}/threads/{thread_id}/messages",
         headers=HEADERS,
+        params={"before": before, "limit": limit},
     )
     resp.raise_for_status()
     messages = resp.json()
@@ -150,12 +153,17 @@ const checkInbox = tool({
 });
 
 const readThread = tool({
-  description: "Get all messages in a thread (oldest first) and mark it as read.",
+  description: "Read a page and mark the thread read. If hasMore is true, pass data[0].id as before for older messages.",
   inputSchema: z.object({
     threadId: z.string().describe("Thread ID to read"),
+    before: z.string().optional(),
+    limit: z.number().int().min(1).max(100).default(50),
   }),
-  execute: async ({ threadId }) => {
-    const resp = await fetch(`${BASE}/threads/${threadId}/messages`, { headers });
+  execute: async ({ threadId, before, limit }) => {
+    const url = new URL(`${BASE}/threads/${threadId}/messages`);
+    url.searchParams.set("limit", String(limit));
+    if (before) url.searchParams.set("before", before);
+    const resp = await fetch(url, { headers });
     if (!resp.ok) throw new Error(`OpenMail ${resp.status}`);
     const messages = await resp.json();
 
@@ -218,8 +226,11 @@ async function checkInbox() {
   return resp.json();
 }
 
-async function readThread(threadId) {
-  const resp = await fetch(`${BASE}/threads/${threadId}/messages`, { headers });
+async function readThread({ threadId, before, limit = 50 }) {
+  const url = new URL(`${BASE}/threads/${threadId}/messages`);
+  url.searchParams.set("limit", String(limit));
+  if (before) url.searchParams.set("before", before);
+  const resp = await fetch(url, { headers });
   if (!resp.ok) throw new Error(`OpenMail ${resp.status}`);
   const messages = await resp.json();
 
@@ -257,11 +268,13 @@ Pass these functions as tool implementations in your framework's tool-calling AP
   },
   {
     "name": "read_thread",
-    "description": "Get all messages in a thread (oldest first) and mark it as read.",
+    "description": "Read a page and mark the thread read. If hasMore is true, pass data[0].id as before for older messages.",
     "parameters": {
       "type": "object",
       "properties": {
-        "threadId": { "type": "string", "description": "Thread ID to read" }
+        "threadId": { "type": "string", "description": "Thread ID to read" },
+        "before": { "type": "string", "description": "First message ID on the last page" },
+        "limit": { "type": "integer", "minimum": 1, "maximum": 100, "default": 50 }
       },
       "required": ["threadId"]
     }

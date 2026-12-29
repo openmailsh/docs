@@ -78,13 +78,14 @@ openmail scheduled cancel --send-id 9f3a1b2c-0000-4000-8000-000000000001
 
 ```bash
 openmail threads list --is-read false --json          # unread threads: the polling loop
-openmail threads get --thread-id thr_xxx --json      # full thread with message ids and attachments
+openmail threads get --thread-id thr_xxx --json      # newest 50 messages
+openmail threads get --thread-id thr_xxx --before msg_xxx --limit 20 --json
 openmail threads read --thread-id thr_xxx            # mark read (unread puts it back)
 openmail messages list --direction inbound --limit 20 --json
 openmail messages search --query "invoice acme" --json   # every word must match
 ```
 
-Run `threads list --is-read false`, handle what comes back, mark each thread read.
+`threads get` returns the newest 50 messages by default, oldest first within the page. With CLI 0.17.0 or later, set `--limit` to 1–100. When `hasMore` is true, repeat the command with the same thread ID and pass the first message ID (`data[0].id`) as `--before`. Read earlier pages before replying if you need more context.
 
 `messages search` returns messages that contain every word in the subject, body, sender or To address, newest first (CLI 0.15.0 or later).
 

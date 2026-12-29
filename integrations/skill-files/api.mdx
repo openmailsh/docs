@@ -72,8 +72,11 @@ openmail threads list
 # List with pagination
 openmail threads list --limit 20 --offset 0
 
-# Get messages in a thread (oldest-first)
-openmail threads get --thread-id "thr_..."
+# Newest 50 messages by default, oldest first within the page
+openmail threads get --thread-id "thr_..." --json
+
+# With CLI 0.17.0 or later, pass data[0].id as --before when hasMore is true
+openmail threads get --thread-id "thr_..." --limit 20 --before "msg_..." --json
 
 # Mark thread as read
 openmail threads read --thread-id "thr_..."
@@ -291,7 +294,7 @@ Content-Type: application/json
 
 ### GET /v1/threads/{id}/messages
 
-Returns messages in a thread, sorted oldest-first.
+You get the newest 50 messages by default. Set `limit` to 1–100. The API streams a single JSON object with full bodies, oldest first within `data`. `total` counts all visible messages in the thread. When `hasMore` is true, pass `data[0].id` as `before` on the same thread to read the previous page. Stop when `hasMore` is false. Use a smaller `limit` if your client buffers large replies.
 
 ### GET /v1/inboxes/{id}/messages
 
