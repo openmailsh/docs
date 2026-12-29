@@ -23,6 +23,7 @@ All errors return a consistent JSON structure:
 
 | Status | Code | Description | Resolution |
 |--------|------|-------------|------------|
+| 400 | `invalid_cursor` | `before` is missing from this thread or no longer visible | Fetch the newest page again without `before`. Use the first message ID from that page as `--before` only if `hasMore` is true. |
 | 400 | `invalid_mailbox_name` | Mailbox name doesn't meet format requirements | Use lowercase letters, numbers, and hyphens only (e.g. `my-agent`) |
 | 400 | `bad_request` (invalid `replyTo`) | The `replyTo` field is not a valid email address | Pass a syntactically valid email or omit the field |
 | 401 | `unauthorized` | Invalid or missing API key | Check `OPENMAIL_API_KEY` is set and starts with `om_` |

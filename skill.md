@@ -75,12 +75,14 @@ Do NOT use `messages list` to check for new mail — it has no way to track what
 
 ```bash
 openmail threads list --is-read false
-openmail threads get --thread-id "thr_..."
+openmail threads get --thread-id "thr_..." --json
+# If hasMore is true, use data[0].id from that page for --before
+openmail threads get --thread-id "thr_..." --limit 20 --before "msg_..." --json
 openmail threads read --thread-id "thr_..."
 openmail threads unread --thread-id "thr_..."
 ```
 
-`threads get` returns messages sorted oldest-first. Read the full thread before replying.
+`threads get` returns the newest 50 messages by default, oldest first within the page. With CLI 0.17.0 or later, set `--limit` to 1–100. When `hasMore` is true, repeat the command with the same thread ID and pass the first message ID (`data[0].id`) as `--before`. Read earlier pages before replying if you need more context.
 
 Each thread has an `isRead` flag. New inbound threads start as unread. Sending a reply auto-marks the thread as read.
 

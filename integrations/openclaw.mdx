@@ -79,6 +79,8 @@ openclaw openmail -- threads get --thread-id <id> --json
 openclaw openmail --account sales -- send --to alex@example.com --to sam@example.com --subject "Review" --body "Can you both review the proposal?"
 ```
 
+`threads get` returns the newest 50 messages by default, oldest first within the page. With the bundled CLI 0.17.0 or later, set `--limit` to 1–100. When `hasMore` is true, repeat the command with the same thread ID and pass the first message ID (`data[0].id`) as `--before`. Read earlier pages before replying if you need more context.
+
 New threads also work through `openclaw message send --channel openmail --to a@b.com "…"`; the first line becomes the subject.
 
 With plugin 0.1.17 or later, search the selected inbox with `openclaw openmail -- messages search --query "invoice acme" --json`. Every word must match.
