@@ -17,9 +17,10 @@ Replies and follow-ups only meet the first. Cold outreach meets both.
 |-------|-------|-------|
 | Burst | 10 to 30 sends/minute | Per inbox |
 | Daily | 200 to 2,000 recipients/day | Per inbox |
+| Account daily | 100 recipients/day on Free, 5,000 on Launch | Per account |
 | Inbox creation | 100/day | Per account |
 
-Burst counts sends. Daily counts recipients: every address in To, Cc and Bcc, on replies as well as new mail.
+Burst counts sends. The daily limits count recipients: every address in To, Cc and Bcc, on replies as well as new mail. Pro and Enterprise have no account daily limit; sends past the included volume are billed.
 
 Over one of these, the API returns `429` with a `Retry-After` header:
 
@@ -59,7 +60,7 @@ Mail to your own organisation isn't cold outreach, so addresses on your organisa
 - **A team member's login.** If someone on your team signs in with `name@acme.com`, `acme.com` is covered. Public mailbox providers such as `gmail.com` don't count.
 - **A TXT record** for any other domain you own, such as a second brand your agents don't send from. Add it under [Exempt from the cold cap](https://console.openmail.sh/domains#exempt), publish the one record shown (`_openmail-owner.<domain>`), and verify. You can also use `POST /v1/owned-domains`. Up to 20 per organisation.
 
-[Exempt from the cold cap](https://console.openmail.sh/domains#exempt) lists every covered domain. Domains covered by a sending domain or a login show as **Inherited**. Open a TXT-verified domain to see its DNS record and the mail your inboxes sent to it. `GET /v1/limits/cold` returns the same list as `internalDomains`.
+[Exempt from the cold cap](https://console.openmail.sh/domains#exempt) lists every covered domain. Domains covered by a sending domain or a login show as **Inherited**. Open a TXT-verified domain to see its DNS record and the mail your inboxes sent to it. `GET /v1/limits` returns the same list as `internalDomains`.
 
 Coverage is re-checked. A sending domain that fails DNS, or a TXT record that disappears, loses the exemption until you fix it.
 
@@ -105,7 +106,9 @@ Coverage is re-checked. A sending domain that fails DNS, or a TXT record that di
 
 ## Check your limits
 
-`GET /v1/limits/cold` returns today's caps before you hit them: the account cap and what you've used, every verified domain's tier and what unlocks the next one, and a `nextStep` sentence your agent can act on. Nothing is counted or changed by calling it.
+`GET /v1/limits` returns today's caps before you hit them: the new-recipient cap and what you've used, every verified domain's tier and what unlocks the next one, and a `nextStep` sentence your agent can act on. Nothing is counted or changed by calling it.
+
+The `sends` object covers the [send limits](#send-limits), which count every recipient, replies included. Either kind of cap can block a send, so check both before a batch.
 
 ```json
 {
@@ -131,7 +134,11 @@ Coverage is re-checked. A sending domain that fails DNS, or a TXT record that di
       "health": { "state": "good", "volume7d": 1240, "bounceRate7d": 0.008, "complaintRate7d": 0 }
     }
   ],
-  "nextStep": "You've emailed 37 of 150 new recipients today. Your 7-day average is 31.4/day; sustain more than 76/day and the cap rises (up to 500/day). ..."
+  "nextStep": "You've emailed 37 of 150 new recipients today. Your 7-day average is 31.4/day; sustain more than 76/day and the cap rises (up to 500/day). ...",
+  "sends": {
+    "account": { "limit": null, "usedToday": 412, "remaining": null },
+    "inbox": { "id": "6f1c…", "limit": 500, "usedToday": 96, "remaining": 404, "perMinute": 15 }
+  }
 }
 ```
 
@@ -139,9 +146,9 @@ Coverage is re-checked. A sending domain that fails DNS, or a TXT record that di
 
 Each domain's `health` rolls up its inboxes over the last 7 days. `state` is the worst inbox's [reputation](#reputation); the rates are weighted by volume.
 
-An inbox-scoped key sees its own inbox and domain. Pass `?inboxId=` with an account key to get the same view for one inbox. The API reference lists every field.
+An inbox-scoped key sees its own inbox and domain. Pass `?inboxId=` with an account key to get the same view for one inbox; without it, `sends.inbox` is `null`. The API reference lists every field. `GET /v1/limits/cold` still works and returns the same body.
 
-[Settings → Limits](https://console.openmail.sh/settings/limits) shows the same numbers. Three cards cover new people today, exempt domains and growth. Below them, a table lists every sending domain with its tier, today's use and health. The console numbers tiers 1 to 4; the API's `tier` is 0 to 3.
+[Settings → Limits](https://console.openmail.sh/settings/limits) shows the same numbers. Cards cover new people today, exempt domains and growth, plus all sends today on Free and Launch. Below them, a table lists every sending domain with its tier, today's use and health. The console numbers tiers 1 to 4; the API's `tier` is 0 to 3.
 
 ## When you get a 429
 
@@ -152,7 +159,7 @@ An inbox-scoped key sees its own inbox and domain. Pass `?inboxId=` with an acco
   "scope": "domain",
   "limit": 20,
   "resetsAt": "2026-09-30T00:00:00.000Z",
-  "nextStep": "This domain is on a warm-up tier of 20 new recipients/day. It moves to 50/day once it is 7+ days old and has reached 50+ first contacts. Check GET /v1/limits/cold for where it stands. Mail to acme.com counted as new. If that is your organisation's domain, verify it at https://console.openmail.sh/domains and mail to it stops counting."
+  "nextStep": "This domain is on a warm-up tier of 20 new recipients/day. It moves to 50/day once it is 7+ days old and has reached 50+ first contacts. Check GET /v1/limits for where it stands. Mail to acme.com counted as new. If that is your organisation's domain, verify it at https://console.openmail.sh/domains and mail to it stops counting."
 }
 ```
 
@@ -161,7 +168,7 @@ An inbox-scoped key sees its own inbox and domain. Pass `?inboxId=` with an acco
     `inbox`, `domain` or `customer` (your account). It tells you which cap you hit, so you know whether another inbox or domain would help. On a `domain` block, another inbox on the same domain won't.
   </Step>
   <Step title="Pause cold sends until resetsAt">
-    Caps reset at midnight UTC. Retrying earlier fails the same way. Call `GET /v1/limits/cold` to see what's left on your other inboxes and domains, and `nextStep` for what raises this cap.
+    Caps reset at midnight UTC. Retrying earlier fails the same way. Call `GET /v1/limits` to see what's left on your other inboxes and domains, and `nextStep` for what raises this cap.
   </Step>
   <Step title="Keep replying">
     The rejected send didn't go out and didn't count. Replies and follow-ups to existing contacts are unaffected, so your agents can keep working threads.
